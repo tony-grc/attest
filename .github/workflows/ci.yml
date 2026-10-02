@@ -1,0 +1,53 @@
+# Continuous integration for attest.
+#
+# Milestone 1 scope: build, vet, test and lint on Linux and macOS with Go
+# 1.22, the floor SPEC.md names. Reproducibility checks, the build matrix for
+# release targets and artifact checksums arrive with milestone 6.
+#
+# Every action is pinned to a commit SHA, with the tag it was resolved from in
+# a comment, so that a moved tag cannot change what runs here. Bump the SHA
+# and the comment together.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: "1.22"
+
+      - name: Build
+        run: make build
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: make test
+
+      # The action installs and runs the pinned golangci-lint with the
+      # repository's .golangci.yml, the same invocation `make lint-go` makes.
+      - name: Lint (golangci-lint)
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: v2.14.0
+
+      - name: Lint (repository text rules)
+        run: make lint-text

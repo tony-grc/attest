@@ -13,30 +13,50 @@
 
 GO ?= go
 
-.PHONY: all build test lint sbom reproducible clean help
+.PHONY: all build test fuzz lint lint-go lint-text sbom reproducible clean help
 
 all: build
 
 ## build: compile all packages
-# Functional today. There are no Go source files yet, so this is a no-op that
-# verifies the module is well-formed.
+# CGO_ENABLED=0 from the first package: SPEC.md requires a single static
+# binary, so nothing is ever allowed to build only with cgo.
 build:
 	CGO_ENABLED=0 $(GO) build ./...
 
 ## test: run the test suite
-# The real command, wired up from the first commit. It exits non-zero today
-# ("matched no packages") because no package exists yet; that is left as-is
-# rather than guarded, so the target starts passing the moment milestone 1
-# lands a package instead of passing vacuously before then.
+# -count=1 defeats the test cache so a run here always executes the tests,
+# including the redaction, scope-enforcement and round-trip tests that
+# SPEC.md's quality bar names. Fuzz targets run as regular tests with their
+# seed corpus; see `fuzz` below for a timed run.
 test:
-	$(GO) test ./...
+	$(GO) test -count=1 ./...
 
-## lint: run golangci-lint
-# TODO(milestone 1): add .golangci.yml and wire this up. SPEC.md requires a
-# golangci-lint-clean tree; this target fails loudly until that is real.
-lint:
-	@echo "lint: not yet configured (golangci-lint arrives with milestone 1)"
-	@exit 1
+## fuzz: run every fuzz target for FUZZTIME (default 30s) each
+# The fact and scope parsers must not panic on any input (SPEC.md). A
+# finding is written under the package's testdata/fuzz directory; commit it
+# as a regression seed once fixed.
+FUZZTIME ?= 30s
+fuzz:
+	$(GO) test ./internal/fact -run '^$$' -fuzz '^FuzzParse$$' -fuzztime $(FUZZTIME)
+	$(GO) test ./internal/scope -run '^$$' -fuzz '^FuzzParse$$' -fuzztime $(FUZZTIME)
+
+## lint: run golangci-lint, then the repository text rules
+# The linter version is pinned in .github/workflows/ci.yml, which runs
+# golangci-lint through its official action (same version, same
+# .golangci.yml) and then `make lint-text`, so local and CI results agree.
+# Locally, install the pinned release binary from the golangci-lint release
+# page (verify its checksum) into your PATH.
+lint: lint-go lint-text
+
+lint-go:
+	golangci-lint run ./...
+
+## lint-text: repository text rules: no em dash in any tracked file
+EMDASH := $(shell printf '\342\200\224')
+lint-text:
+	@if git grep -I -l "$(EMDASH)" -- . >/dev/null; then \
+		echo "lint: em dash found in:"; git grep -I -l "$(EMDASH)" -- .; exit 1; fi
+	@echo "lint: text rules ok"
 
 ## sbom: generate a Software Bill of Materials
 # TODO(milestone 6): generate at build time and publish with each release.

@@ -1,0 +1,90 @@
+# golangci-lint configuration (v2 format). The pinned linter version lives in
+# .github/workflows/ci.yml; `make lint` runs the same command CI runs.
+#
+# The enabled set encodes rules from CLAUDE.md and SPEC.md rather than taste:
+#   gochecknoglobals  no global state (the registry table carries one
+#                     justified nolint)
+#   gochecknoinits    no init-time side effects
+#   forbidigo         no panic and no fmt.Print* outside tests; no panics
+#                     reachable from user input, and no output path that
+#                     bypasses redaction
+#   gosec, errorlint  correctness in a trust-critical tool
+#   nolintlint        every nolint names its linter and says why
+version: "2"
+
+run:
+  timeout: 5m
+  tests: true
+
+linters:
+  default: standard
+  enable:
+    - errorlint
+    - exhaustive
+    - forbidigo
+    - gochecknoglobals
+    - gochecknoinits
+    - gocritic
+    - gosec
+    - misspell
+    - nilerr
+    - nolintlint
+    - revive
+    - thelper
+    - unconvert
+    - unparam
+    - usestdlibvars
+    - wastedassign
+  settings:
+    exhaustive:
+      default-signifies-exhaustive: true
+    forbidigo:
+      forbid:
+        - pattern: ^panic$
+          msg: no panics; return an error
+        - pattern: ^fmt\.Print(f|ln)?$
+          msg: library code does not print; return data or an error
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    misspell:
+      locale: US
+    revive:
+      rules:
+        - name: exported
+        - name: package-comments
+        - name: unused-parameter
+        - name: unreachable-code
+        - name: error-strings
+        - name: error-return
+        - name: errorf
+        - name: context-as-argument
+        - name: blank-imports
+        - name: dot-imports
+        - name: increment-decrement
+        - name: indent-error-flow
+        - name: superfluous-else
+        - name: var-declaration
+        - name: var-naming
+        - name: receiver-naming
+        - name: time-naming
+        - name: empty-block
+        - name: redefines-builtin-id
+  exclusions:
+    generated: lax
+    rules:
+      # Tests print, use globals for tables, and construct deliberate failures.
+      - path: _test\.go
+        linters:
+          - forbidigo
+          - gochecknoglobals
+          - gosec
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/attesting/attest

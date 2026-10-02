@@ -1,0 +1,1 @@
+{"id":"f-0199b7a4-5c1e-7d3a-9f2b-4e8c1a7d2b61","class":"observation","observed_at":"2026-10-02T21:15:04Z","collector":{"name":"localhost","version":"0.1.0"},"subject":{"type":"host","identifier":"laptop-01"},"predicate":"disk_encryption.enabled","value":true,"source":{"method":"command","detail":"fdesetup ÿ status"},"scope_ref":"g-laptop-01"}

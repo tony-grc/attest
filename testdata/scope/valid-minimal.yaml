@@ -1,0 +1,5 @@
+version: 1
+grants:
+  - id: g1
+    subject: {type: host, identifier: "Tony's MacBook Pro"}
+    predicates: [disk_encryption.enabled]

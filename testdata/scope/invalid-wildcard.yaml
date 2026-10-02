@@ -1,0 +1,8 @@
+version: 1
+grants:
+  - id: g1
+    subject: {type: host, identifier: "laptop-*"}
+    predicates: [disk_encryption.enabled]
+  - id: g2
+    subject: {type: host, identifier: "*"}
+    predicates: [disk_encryption.enabled]

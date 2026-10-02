@@ -1,0 +1,8 @@
+version: 1
+grants:
+  - id: g-all
+    subject: {type: host, identifier: laptop-01}
+    predicates: [disk_encryption.enabled, os.version]
+  - id: g-again
+    subject: {type: host, identifier: laptop-01}
+    predicates: [os.version]

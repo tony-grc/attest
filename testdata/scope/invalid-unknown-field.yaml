@@ -1,0 +1,6 @@
+version: 1
+grants:
+  - id: g1
+    consent_ref: annex-a
+    subject: {type: host, identifier: laptop-01}
+    predicates: [disk_encryption.enabled]

@@ -1,0 +1,30 @@
+# Scope for a two-laptop engagement. Every grant names one subject exactly;
+# a subject may appear in more than one grant as long as no predicate is
+# granted twice for it.
+version: 1
+grants:
+  - id: g-laptop-01
+    subject:
+      type: host
+      identifier: laptop-01
+    predicates:
+      - disk_encryption.enabled
+      - firewall.enabled
+      - os.version
+      - os.patch_age_days
+      - screen_lock.max_timeout_seconds
+      - mfa.enforced
+      - password_policy.min_length
+      - admin_users.count
+  - id: g-laptop-02-crypto
+    subject:
+      type: host
+      identifier: laptop-02
+    predicates:
+      - disk_encryption.enabled
+  - id: g-laptop-02-os
+    subject:
+      type: host
+      identifier: laptop-02
+    predicates:
+      - os.version

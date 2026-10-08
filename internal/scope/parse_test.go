@@ -30,7 +30,7 @@ func TestParseInvalidFixtures(t *testing.T) {
 		contains []string
 	}{
 		{"invalid-syntax.yaml", []string{"scope: parse:"}},
-		{"invalid-unknown-field.yaml", []string{"scope: parse:", "consent_ref"}},
+		{"invalid-unknown-field.yaml", []string{"scope: parse:", "expires_at"}},
 		{"invalid-unknown-top-level.yaml", []string{"scope: parse:", "engagement"}},
 		{"invalid-version.yaml", []string{"version: must be 1, got 2"}},
 		{"invalid-version-missing.yaml", []string{"version: must be 1, got 0"}},
@@ -58,6 +58,12 @@ func TestParseInvalidFixtures(t *testing.T) {
 			"grants[0].predicates: must list at least one predicate",
 			"grants[1].predicates: must list at least one predicate",
 		}},
+		{"invalid-consent-ref-empty.yaml", []string{
+			"grants[0].consent_ref: is present but empty; omit the key instead",
+		}},
+		{"invalid-consent-ref-control.yaml", []string{"grants[0].consent_ref: contains control characters"}},
+		{"invalid-consent-ref-space.yaml", []string{"grants[0].consent_ref: has leading or trailing whitespace"}},
+		{"invalid-consent-ref-type.yaml", []string{"scope: parse:"}},
 		{"invalid-predicates-not-list.yaml", []string{"scope: parse:"}},
 		{"invalid-duplicate-key.yaml", []string{"scope: parse:", "already defined"}},
 		{"invalid-multiple-documents.yaml", []string{"more than one YAML document"}},
@@ -140,5 +146,57 @@ func TestParseErrorsAreFieldErrors(t *testing.T) {
 	var fe FieldError
 	if !errors.As(err, &fe) || fe.Path != "grants[0].subject.type" {
 		t.Fatalf("errors.As FieldError: %+v", fe)
+	}
+}
+
+func TestParseConsentRef(t *testing.T) {
+	s := parseFixture(t, "valid-consent-ref.yaml")
+	if len(s.Grants) != 4 {
+		t.Fatalf("got %d grants", len(s.Grants))
+	}
+	cases := []struct {
+		grant int
+		want  string
+		ok    bool
+	}{
+		{0, "Annex B to the MSA dated 2026-01-15", true},
+		{1, "auth-2026-0114-rk", true},
+		{2, "auth-2026-0114-rk", true},
+		{3, "", false},
+	}
+	for _, tc := range cases {
+		got, ok := s.Grants[tc.grant].Consent()
+		if got != tc.want || ok != tc.ok {
+			t.Errorf("grants[%d].Consent() = %q, %v; want %q, %v", tc.grant, got, ok, tc.want, tc.ok)
+		}
+	}
+	// An omitted key is a nil pointer, not an empty string, so a consumer
+	// can tell "no consent recorded" from "consent recorded as empty".
+	if s.Grants[3].ConsentRef != nil {
+		t.Error("an omitted consent_ref should parse as nil")
+	}
+	// Two grants may share one reference: a single authorization can cover
+	// several grants for the same subject.
+	if *s.Grants[1].ConsentRef != *s.Grants[2].ConsentRef {
+		t.Error("grants 1 and 2 should share a consent reference")
+	}
+}
+
+func TestConsentRefLength(t *testing.T) {
+	build := func(ref string) string {
+		return "version: 1\ngrants:\n  - id: g1\n    subject: {type: host, identifier: h1}\n" +
+			"    predicates: [os.version]\n    consent_ref: " + ref + "\n"
+	}
+	atLimit := strings.Repeat("a", MaxConsentRefBytes)
+	if _, err := Parse(strings.NewReader(build(atLimit))); err != nil {
+		t.Errorf("a consent_ref at the limit was refused: %v", err)
+	}
+	over := strings.Repeat("a", MaxConsentRefBytes+1)
+	_, err := Parse(strings.NewReader(build(over)))
+	if err == nil {
+		t.Fatal("a consent_ref over the limit was accepted")
+	}
+	if !strings.Contains(err.Error(), "consent_ref: exceeds") {
+		t.Errorf("error does not name the field: %v", err)
 	}
 }

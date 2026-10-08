@@ -1,6 +1,9 @@
+# A plausible field that is not in the schema. A validity window on a grant is
+# deliberately absent: the scope file is authorized by an instrument that has
+# its own dates, and a second set here would be a second source of truth.
 version: 1
 grants:
   - id: g1
-    consent_ref: annex-a
+    expires_at: 2026-12-31
     subject: {type: host, identifier: laptop-01}
     predicates: [disk_encryption.enabled]

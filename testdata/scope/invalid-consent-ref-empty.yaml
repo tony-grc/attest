@@ -1,0 +1,11 @@
+# consent_ref is present but empty. A generator that loses the reference must
+# fail here rather than silently record that there was no consent.
+version: 1
+grants:
+  - id: g-laptop-01
+    subject:
+      type: host
+      identifier: laptop-01
+    predicates:
+      - disk_encryption.enabled
+    consent_ref: ""

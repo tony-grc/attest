@@ -1,0 +1,11 @@
+# Leading and trailing whitespace is rejected, so two references that differ
+# only in padding cannot both exist.
+version: 1
+grants:
+  - id: g-laptop-01
+    subject:
+      type: host
+      identifier: laptop-01
+    predicates:
+      - disk_encryption.enabled
+    consent_ref: "  annex-b  "

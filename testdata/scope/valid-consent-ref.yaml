@@ -1,0 +1,35 @@
+# Consent references are optional and per grant. laptop-01 is authorized by
+# the engagement annex; laptop-02's two grants are authorized by a per-person
+# authorization, because the machine belongs to a household member who opted
+# in separately. laptop-03 carries no reference: the scope itself is the
+# authorization of record for it.
+version: 1
+grants:
+  - id: g-laptop-01
+    subject:
+      type: host
+      identifier: laptop-01
+    predicates:
+      - disk_encryption.enabled
+      - firewall.enabled
+    consent_ref: Annex B to the MSA dated 2026-01-15
+  - id: g-laptop-02-crypto
+    subject:
+      type: host
+      identifier: laptop-02
+    predicates:
+      - disk_encryption.enabled
+    consent_ref: auth-2026-0114-rk
+  - id: g-laptop-02-os
+    subject:
+      type: host
+      identifier: laptop-02
+    predicates:
+      - os.version
+    consent_ref: auth-2026-0114-rk
+  - id: g-laptop-03
+    subject:
+      type: host
+      identifier: laptop-03
+    predicates:
+      - firewall.enabled

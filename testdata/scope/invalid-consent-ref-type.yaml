@@ -1,0 +1,12 @@
+# consent_ref must be a string. A bare date would otherwise parse as a
+# timestamp and change shape on the way through YAML.
+version: 1
+grants:
+  - id: g-laptop-01
+    subject:
+      type: host
+      identifier: laptop-01
+    predicates:
+      - disk_encryption.enabled
+    consent_ref:
+      - annex-b

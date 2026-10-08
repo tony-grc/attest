@@ -50,8 +50,9 @@ type coverage struct {
 // version other than SchemaVersion, an empty grant list, grant ids that are
 // empty, malformed or repeated, malformed subjects, identifiers containing
 // the wildcard characters '*' or '?', empty predicate lists, predicates not
-// in the registry or repeated within a grant, and any subject and predicate
-// pair granted by more than one grant.
+// in the registry or repeated within a grant, any subject and predicate
+// pair granted by more than one grant, and a consent_ref that is present but
+// empty or otherwise not well-formed text.
 func Validate(s *Scope) error {
 	if s == nil {
 		return FieldErrors{{Path: "scope", Reason: "is nil"}}
@@ -90,6 +91,15 @@ func (s *Scope) Validate() error {
 			}
 		} else if strings.ContainsAny(g.Subject.Identifier, "*?") {
 			add(path+".subject.identifier", "must name one subject exactly; wildcards are not supported")
+		}
+		if g.ConsentRef != nil {
+			if err := fact.ValidateText(*g.ConsentRef, MaxConsentRefBytes); err != nil {
+				reason := err.Error()
+				if *g.ConsentRef == "" {
+					reason = "is present but empty; omit the key instead of recording an empty consent reference"
+				}
+				add(path+".consent_ref", reason)
+			}
 		}
 		if len(g.Predicates) == 0 {
 			add(path+".predicates", "must list at least one predicate")

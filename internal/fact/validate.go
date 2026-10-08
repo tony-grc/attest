@@ -41,6 +41,15 @@ func ParseTimestamp(s string) (time.Time, error) {
 	return t.UTC(), nil
 }
 
+// ValidateText checks a free-text field the way every text field in a fact is
+// checked: non-empty, at most maxBytes, valid UTF-8, no control characters and
+// no leading or trailing whitespace. It is exported so that text fields in
+// other schemas, such as a scope grant's consent_ref, hold to the same rules
+// rather than growing a second definition of well-formed text.
+func ValidateText(s string, maxBytes int) error {
+	return validateText(s, maxBytes)
+}
+
 // ValidateRef checks the shape shared by scope grant ids and scope_ref: 1 to
 // MaxNameBytes bytes of ASCII letters, digits, '.', '_' and '-', starting with
 // a letter or digit.

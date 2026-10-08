@@ -1,0 +1,11 @@
+# A control character in a consent reference. The refusal log is written to a
+# terminal, so text fields hold to the same rules everywhere.
+version: 1
+grants:
+  - id: g-laptop-01
+    subject:
+      type: host
+      identifier: laptop-01
+    predicates:
+      - disk_encryption.enabled
+    consent_ref: "annex\tB"

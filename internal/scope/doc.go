@@ -19,6 +19,16 @@
 // same subject with different predicates, but no subject and predicate pair
 // may be granted twice. The result is that scope_ref is deterministic.
 //
+// A grant may carry an optional consent_ref naming the instrument that
+// authorized it. attest never resolves it; it is an opaque reference an
+// auditor follows back to signed paperwork. Authorize returns it on the
+// covering grant, so a collector can record which consent permitted a fact,
+// and a Refusal carries it alongside the grant it names, so a refusal reads
+// as an audit trail to someone holding the instrument rather than the scope
+// file. Omitting the key is allowed; writing it empty is an error, because a
+// generator that loses the reference should fail rather than record that
+// there was no consent.
+//
 // Parsing is strict: unknown fields, duplicate keys, wrong types, a second
 // YAML document and files over 1 MiB are all errors, and a parsed scope
 // always satisfies Validate.

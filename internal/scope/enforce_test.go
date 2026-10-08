@@ -180,6 +180,26 @@ func TestRefusalString(t *testing.T) {
 		{"identifier with quotes and control characters is escaped", &Refusal{
 			Subject: fact.Subject{Type: "host", Identifier: "a\"b\n"}, Predicate: "os.version", Rule: RuleSubjectNotGranted,
 		}, `refused host "a\"b\n" os.version: subject-not-granted: no grant names this subject`},
+		{"predicate not granted names the consent", &Refusal{
+			Subject: host("laptop-01"), Predicate: "mfa.enforced", Rule: RulePredicateNotGranted,
+			Grants: []string{"g-laptop-01"}, Consents: []string{"annex-b"},
+		}, `refused host "laptop-01" mfa.enforced: predicate-not-granted: grant "g-laptop-01" names the subject but does not list this predicate (consent "annex-b")`},
+		{"a grant with no consent adds nothing", &Refusal{
+			Subject: host("laptop-01"), Predicate: "mfa.enforced", Rule: RulePredicateNotGranted,
+			Grants: []string{"g-laptop-01"}, Consents: []string{""},
+		}, `refused host "laptop-01" mfa.enforced: predicate-not-granted: grant "g-laptop-01" names the subject but does not list this predicate`},
+		{"two grants name no single consent", &Refusal{
+			Subject: host("laptop-02"), Predicate: "mfa.enforced", Rule: RulePredicateNotGranted,
+			Grants: []string{"g-a", "g-b"}, Consents: []string{"annex-b", "annex-b"},
+		}, `refused host "laptop-02" mfa.enforced: predicate-not-granted: grants "g-a", "g-b" names the subject but does not list this predicate`},
+		{"scope_ref mismatch names the consent", &Refusal{
+			FactID: "f-1", Subject: host("laptop-01"), Predicate: "os.version", Rule: RuleScopeRefMismatch,
+			Grants: []string{"g-laptop-01"}, Consents: []string{"annex-b"}, ScopeRef: "g-other",
+		}, `refused host "laptop-01" os.version (fact f-1): scope-ref-mismatch: fact claims scope_ref "g-other" but the covering grant is "g-laptop-01" (consent "annex-b")`},
+		{"a consent reference is escaped", &Refusal{
+			Subject: host("laptop-01"), Predicate: "mfa.enforced", Rule: RulePredicateNotGranted,
+			Grants: []string{"g-1"}, Consents: []string{"a\"b"},
+		}, `refused host "laptop-01" mfa.enforced: predicate-not-granted: grant "g-1" names the subject but does not list this predicate (consent "a\"b")`},
 		{"unknown rule", &Refusal{
 			Subject: host("x"), Predicate: "p", Rule: "made-up",
 		}, `refused host "x" p: made-up: unknown rule`},
@@ -190,5 +210,66 @@ func TestRefusalString(t *testing.T) {
 				t.Fatalf("got  %s\nwant %s", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestAuthorizeCarriesConsent(t *testing.T) {
+	s := parseFixture(t, "valid-consent-ref.yaml")
+	g, ref := s.Authorize(host("laptop-01"), "disk_encryption.enabled")
+	if ref != nil {
+		t.Fatal(ref)
+	}
+	got, ok := g.Consent()
+	if !ok || got != "Annex B to the MSA dated 2026-01-15" {
+		t.Fatalf("covering grant consent = %q, %v", got, ok)
+	}
+	// The returned grant must not alias the scope's own storage, or a
+	// collector could rewrite the authorization it was handed.
+	*g.ConsentRef = "tampered"
+	if *s.Grants[0].ConsentRef != "Annex B to the MSA dated 2026-01-15" {
+		t.Fatal("Authorize exposed the scope's consent reference")
+	}
+	// A grant with no consent reference authorizes collection just the same.
+	plain, ref := s.Authorize(host("laptop-03"), "firewall.enabled")
+	if ref != nil {
+		t.Fatal(ref)
+	}
+	if _, ok := plain.Consent(); ok {
+		t.Error("a grant with no consent_ref reported one")
+	}
+}
+
+func TestRefusalCarriesConsent(t *testing.T) {
+	s := parseFixture(t, "valid-consent-ref.yaml")
+	// A predicate not granted: the refusal names every grant for the
+	// subject and the consent each one was authorized under.
+	_, ref := s.Authorize(host("laptop-02"), "mfa.enforced")
+	if ref == nil || ref.Rule != RulePredicateNotGranted {
+		t.Fatalf("refusal = %+v", ref)
+	}
+	if len(ref.Grants) != len(ref.Consents) {
+		t.Fatalf("Consents is not parallel to Grants: %+v", ref)
+	}
+	for i, c := range ref.Consents {
+		if c != "auth-2026-0114-rk" {
+			t.Errorf("Consents[%d] = %q", i, c)
+		}
+	}
+	// A subject nothing names has no grant and therefore no consent.
+	_, ref = s.Authorize(host("laptop-99"), "os.version")
+	if ref == nil || ref.Rule != RuleSubjectNotGranted {
+		t.Fatalf("refusal = %+v", ref)
+	}
+	if len(ref.Grants) != 0 || len(ref.Consents) != 0 {
+		t.Errorf("an ungranted subject reported grants or consents: %+v", ref)
+	}
+	// A scope_ref mismatch names the covering grant's consent.
+	f := testFact(host("laptop-01"), "disk_encryption.enabled", "g-wrong")
+	ref = s.Check(f)
+	if ref == nil || ref.Rule != RuleScopeRefMismatch {
+		t.Fatalf("refusal = %+v", ref)
+	}
+	if len(ref.Consents) != 1 || ref.Consents[0] != "Annex B to the MSA dated 2026-01-15" {
+		t.Errorf("consents = %q", ref.Consents)
 	}
 }

@@ -36,8 +36,24 @@ type Refusal struct {
 	// RuleScopeRefMismatch, the covering grant. Empty for
 	// RuleSubjectNotGranted.
 	Grants []string
+	// Consents is parallel to Grants: Consents[i] is the consent_ref of
+	// Grants[i], or "" where that grant carries none. It is here so a
+	// refusal log line can name the instrument the collection was refused
+	// under, not just the grant id, which is what makes the log readable as
+	// an audit trail by someone holding the signed paperwork rather than
+	// the scope file.
+	Consents []string
 	// ScopeRef is the fact's claimed scope_ref, set for RuleScopeRefMismatch.
 	ScopeRef string
+}
+
+// consentOf returns the single consent reference carried by the refusal's
+// grants, and true, when exactly one grant is named and it carries one.
+func (r *Refusal) consentOf() (string, bool) {
+	if len(r.Grants) != 1 || len(r.Consents) != 1 || r.Consents[0] == "" {
+		return "", false
+	}
+	return r.Consents[0], true
 }
 
 // String renders the refusal as one log line that names the subject, the
@@ -64,6 +80,10 @@ func (r *Refusal) String() string {
 		fmt.Fprintf(&b, "fact claims scope_ref %s but the covering grant is %s", quote(r.ScopeRef), joinQuoted(r.Grants))
 	default:
 		b.WriteString("unknown rule")
+		return b.String()
+	}
+	if consent, ok := r.consentOf(); ok {
+		fmt.Fprintf(&b, " (consent %s)", quote(consent))
 	}
 	return b.String()
 }
@@ -81,7 +101,7 @@ func joinQuoted(ids []string) string {
 // writes into the fact's scope_ref. Otherwise it returns a Refusal naming the
 // rule that failed. A nil scope authorizes nothing.
 func (s *Scope) Authorize(subject fact.Subject, predicate string) (*Grant, *Refusal) {
-	var naming []string
+	var naming, consents []string
 	if s != nil {
 		for i := range s.Grants {
 			g := &s.Grants[i]
@@ -89,9 +109,17 @@ func (s *Scope) Authorize(subject fact.Subject, predicate string) (*Grant, *Refu
 				continue
 			}
 			naming = append(naming, g.ID)
+			consent, _ := g.Consent()
+			consents = append(consents, consent)
 			if slices.Contains(g.Predicates, predicate) {
 				cp := *g
 				cp.Predicates = slices.Clone(g.Predicates)
+				// Clone the consent reference too: the returned grant is
+				// the caller's copy and must not alias the scope.
+				if g.ConsentRef != nil {
+					ref := *g.ConsentRef
+					cp.ConsentRef = &ref
+				}
 				return &cp, nil
 			}
 		}
@@ -100,6 +128,7 @@ func (s *Scope) Authorize(subject fact.Subject, predicate string) (*Grant, *Refu
 	if len(naming) > 0 {
 		ref.Rule = RulePredicateNotGranted
 		ref.Grants = naming
+		ref.Consents = consents
 	}
 	return nil, ref
 }
@@ -118,12 +147,14 @@ func (s *Scope) Check(f *fact.Fact) *Refusal {
 		return ref
 	}
 	if f.ScopeRef != g.ID {
+		consent, _ := g.Consent()
 		return &Refusal{
 			FactID:    f.ID,
 			Subject:   f.Subject,
 			Predicate: f.Predicate,
 			Rule:      RuleScopeRefMismatch,
 			Grants:    []string{g.ID},
+			Consents:  []string{consent},
 			ScopeRef:  f.ScopeRef,
 		}
 	}

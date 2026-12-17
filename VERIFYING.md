@@ -55,7 +55,7 @@ Key rotations will be announced on https://attesting.dev and recorded in this fi
 
 ### Superseded key
 
-Commits through 2026-10-08 were signed with this key, replaced on 2026-12-17:
+Commits through 2026-10-08 were signed with this key, replaced on 2026-12-17 in a routine rotation. It was not compromised:
 
 ```
 2B96CD0E01A862E650A12C68D4F471A935E054FD

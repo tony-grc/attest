@@ -10,7 +10,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/attesting/attest/internal/fact"
+	"attesting.dev/attest/internal/fact"
 )
 
 // FuzzParse checks that no input can make Parse panic, that every scope

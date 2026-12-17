@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/attesting/attest/internal/fact"
+	"attesting.dev/attest/internal/fact"
 )
 
 // Rule names the scope rule a refusal failed.

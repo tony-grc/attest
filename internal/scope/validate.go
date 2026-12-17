@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/attesting/attest/internal/fact"
+	"attesting.dev/attest/internal/fact"
 )
 
 // FieldError is a validation failure at one path in a scope, for example

@@ -87,4 +87,4 @@ formatters:
   settings:
     goimports:
       local-prefixes:
-        - github.com/attesting/attest
+        - attesting.dev/attest

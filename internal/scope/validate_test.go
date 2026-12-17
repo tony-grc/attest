@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/attesting/attest/internal/fact"
+	"attesting.dev/attest/internal/fact"
 )
 
 func validScope() *Scope {

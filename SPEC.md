@@ -1,8 +1,8 @@
 # attest: v0.1 Engineering Specification
 
-**Project: attesting** · **Binary: `attest`** · **Module: `github.com/attesting/attest`** · **Site: https://attesting.dev**
+**Project: attesting** · **Binary: `attest`** · **Module: `attesting.dev/attest`** · **Site: https://attesting.dev**
 
-**Module and naming.** The Go module path is `github.com/attesting/attest`. The project is *attesting*, the binary is `attest`, and the sealed bundle extension is `.attest`. These names are final; they are not working titles.
+**Module and naming.** The Go module path is `attesting.dev/attest`. It is served from the project site, so it does not depend on where the repository is hosted; the source is at https://github.com/tony-grc/attest. The project is *attesting*, the binary is `attest`, and the sealed bundle extension is `.attest`. These names are final; they are not working titles.
 
 This is the authoritative v0.1 spec. Read it fully before writing code. Propose a build plan against the milestones at the bottom before implementing. The name is final.
 

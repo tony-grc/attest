@@ -1,4 +1,4 @@
-module github.com/attesting/attest
+module attesting.dev/attest
 
 go 1.22
 

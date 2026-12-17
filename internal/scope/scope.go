@@ -1,6 +1,6 @@
 package scope
 
-import "github.com/attesting/attest/internal/fact"
+import "attesting.dev/attest/internal/fact"
 
 // SchemaVersion is the only scope.yaml schema version this build accepts.
 const SchemaVersion = 1

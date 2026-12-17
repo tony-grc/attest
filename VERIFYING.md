@@ -29,7 +29,7 @@ A verified commit reports `Good signature` and the signing identity. To check th
 git log --show-signature --pretty=%H | grep -c "Good signature"
 ```
 
-Compare that count against `git rev-list --count HEAD`. They should match. Any commit that does not report a good signature is a finding.
+Import both keys listed below first, since the history spans a key rotation. Compare that count against `git rev-list --count HEAD`. They should match. Any commit that does not report a good signature is a finding.
 
 If `git` reports `Can't check signature: No public key`, you have not imported the signing key yet: that is a missing key, not a bad signature. Import the key, then re-run.
 
@@ -38,7 +38,7 @@ If `git` reports `Can't check signature: No public key`, you have not imported t
 Commits are currently signed with the following OpenPGP key:
 
 ```
-2B96CD0E01A862E650A12C68D4F471A935E054FD
+13C45A9F5E1AE98CC14B94820551EDD7E7705E1F
 ```
 
 The authoritative copy of this fingerprint is published at https://attesting.dev, alongside the public key itself at https://attesting.dev/signing-key.asc. The copy above is reproduced here for convenience. **If the two disagree, trust the page and open an issue**: a fingerprint that differs across publication channels is exactly the condition this cross-publication is designed to expose.
@@ -48,23 +48,35 @@ The direction of that reference is deliberate. The page is the channel that must
 Verify the fingerprint of a key you have imported before relying on it:
 
 ```sh
-gpg --fingerprint 2B96CD0E01A862E650A12C68D4F471A935E054FD
+gpg --fingerprint 13C45A9F5E1AE98CC14B94820551EDD7E7705E1F
 ```
 
 Key rotations will be announced on https://attesting.dev and recorded in this file, retaining the superseded fingerprint so that historical commits remain verifiable.
 
+### Superseded key
+
+Commits through 2026-10-08 were signed with this key, replaced on 2026-12-17:
+
+```
+2B96CD0E01A862E650A12C68D4F471A935E054FD
+```
+
+It is retained at https://attesting.dev/signing-key-superseded.asc so that those commits remain verifiable.
+
 ### Key custody
 
-One key signs every commit here. It carries two uids: the current one, `Tony Rossi <me@tonyrossi.dev>`, and an older one used for commits signed before the current uid was added. Both belong to the same key (same fingerprint, same key material), so a signature under either uid is a signature from the key whose fingerprint is published above. The older uid is retained rather than removed, because removing it would orphan the attribution of those earlier commits.
+One key signs new commits: the current key above, held on hardware tokens. Its uid for this project is `Tony Rossi <me@tonyrossi.dev>`; it also carries a uid for Tony Rossi Consulting.
 
-The public half is published in two places, and both are load-bearing:
+The superseded key signed every commit through 2026-10-08. It carries two uids: the current one, `Tony Rossi <me@tonyrossi.dev>`, and an older one used for commits signed before the current uid was added. Both belong to the same key (same fingerprint, same key material), so a signature under either uid is a signature from the key whose fingerprint is published above. The older uid is retained rather than removed, because removing it would orphan the attribution of those earlier commits.
+
+The public half of the current key is published in two places, and both are load-bearing:
 
 - **https://attesting.dev/signing-key.asc**: the armored public key, served as plain text. This is the authoritative copy.
 - **The GitHub account that authors commits**, which is what lets GitHub render the green *Verified* badge. A signed commit without the public key on the authoring account is still signed; it simply will not display as verified.
 
 **Authoring account.** Commits are authored as `me@tonyrossi.dev` and attributed to **`tony-grc`**. Earlier commits, through this repository's foundation, were authored as `anthony.rossi1983@gmail.com` and are attributed to **`xtonyknucklesx`**.
 
-Both accounts hold this key, and each has its respective address verified, so **every commit in the history verifies regardless of which era it belongs to**. That is the reason the older uid is retained on the key rather than removed: drop it, and the foundation commits stop verifying.
+Both accounts hold the superseded key, and each has its respective address verified, so **every commit it signed verifies regardless of which era it belongs to**. That is the reason the older uid is retained on the superseded key rather than removed: drop it, and the foundation commits stop verifying. The current key is on `tony-grc` only.
 
 The switch was sequenced deliberately: the address was verified on `tony-grc` and the public key uploaded there *before* `user.email` changed. Reversing that order produces commits that are correctly signed but display as unverified, which on this repository is a claim failure in public rather than a cosmetic problem.
 
